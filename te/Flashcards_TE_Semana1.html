@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards — Tecnologías Emergentes · Semana 1</title>
+<style>
+  :root{
+    --az:#1B4332;--azm:#2D6A4F;--azc:#95D5B2;--azf:#D8F3DC;
+    --vd:#1E8449;--vdf:#E9F7EF;--rj:#C0392B;--rjf:#FDECEA;
+    --am:#D68910;--amf:#FEF9EC;--gr:#1A202C;--grm:#4A5568;
+    --grc:#EDF2F7;--bl:#fff;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:16px;background:#D8F3DC;color:var(--gr);min-height:100vh;}
+  .hdr{background:var(--az);color:#fff;padding:16px 24px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .hdr-t{font-size:1rem;font-weight:700;}
+  .hdr-s{font-size:.74rem;opacity:.7;margin-top:2px;}
+  .badge{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:4px 14px;font-size:.8rem;font-weight:700;white-space:nowrap;}
+  .tabs{background:#0D2B1E;display:flex;padding:0 24px;}
+  .tab{padding:11px 20px;color:rgba(255,255,255,.5);font-size:.87rem;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;user-select:none;transition:color .15s;}
+  .tab:hover{color:rgba(255,255,255,.85);}
+  .tab.on{color:#fff;border-bottom-color:#95D5B2;}
+  .main{max-width:820px;margin:0 auto;padding:28px 20px 60px;}
+  .pw{margin-bottom:7px;background:var(--azc);border-radius:30px;height:6px;overflow:hidden;}
+  .pf{height:100%;border-radius:30px;background:linear-gradient(90deg,var(--azm),#52B788);transition:width .4s;}
+  .pi{display:flex;justify-content:space-between;font-size:.79rem;color:var(--grm);margin-bottom:22px;}
+  .pi strong{color:var(--azm);}
+  #pE,#pQ,#pL{display:none;}
+  .scene{perspective:1000px;width:100%;margin-bottom:22px;}
+  .c3d{position:relative;width:100%;min-height:230px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,0,.2,1);cursor:pointer;}
+  .c3d.fl{transform:rotateX(180deg);}
+  .face{position:absolute;width:100%;min-height:230px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:14px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:32px 42px;box-shadow:0 4px 20px rgba(27,67,50,.16);}
+  .front{background:var(--bl);border:2px solid var(--azc);border-top:5px solid var(--azm);}
+  .back{background:var(--az);border:2px solid var(--az);transform:rotateX(180deg);}
+  .flbl{font-size:.66rem;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:13px;opacity:.4;}
+  .front .flbl{color:var(--azm);}
+  .back  .flbl{color:rgba(255,255,255,.7);}
+  .ftxt{text-align:center;line-height:1.65;font-size:1.08rem;}
+  .front .ftxt{color:var(--gr);font-style:italic;}
+  .back  .ftxt{color:#fff;font-weight:500;}
+  .fhint{margin-top:18px;font-size:.7rem;font-weight:600;letter-spacing:.7px;opacity:.32;}
+  .front .fhint{color:var(--azm);}
+  .back  .fhint{color:#fff;}
+  .btn{border:none;outline:none;cursor:pointer;font-family:inherit;font-weight:600;font-size:.86rem;border-radius:9px;padding:10px 20px;display:inline-flex;align-items:center;gap:6px;transition:all .15s;}
+  .btn:active{transform:scale(.96);}
+  .btn:disabled{opacity:.35;cursor:not-allowed;}
+  .bp{background:var(--azm);color:#fff;} .bp:hover{background:var(--az);}
+  .bo{background:var(--bl);color:var(--azm);border:2px solid var(--azc);} .bo:hover{background:var(--azf);border-color:var(--azm);}
+  .bv{background:var(--vd);color:#fff;} .bv:hover{background:#176038;}
+  .br{background:var(--rj);color:#fff;} .br:hover{background:#a52d22;}
+  .bsm{padding:8px 15px;font-size:.8rem;border-radius:8px;}
+  .bic{padding:9px 14px;border-radius:50%;}
+  .rans{display:flex;gap:11px;justify-content:center;margin-bottom:13px;flex-wrap:wrap;min-height:44px;}
+  .rnav{display:flex;gap:11px;align-items:center;justify-content:center;margin-bottom:22px;flex-wrap:wrap;}
+  .stats{display:flex;gap:11px;justify-content:center;flex-wrap:wrap;margin-bottom:6px;}
+  .pill{background:var(--bl);border-radius:30px;padding:6px 15px;font-size:.8rem;font-weight:600;box-shadow:0 1px 5px rgba(0,0,0,.08);display:flex;align-items:center;gap:5px;}
+  .dot{width:8px;height:8px;border-radius:50%;}
+  .dv{background:var(--vd)}.dr{background:var(--rj)}.dg{background:var(--grm)}
+  .khint{text-align:center;font-size:.69rem;color:var(--grm);margin-top:5px;opacity:.7;}
+  .khint kbd{background:var(--grc);border:1px solid #cbd5e0;border-radius:4px;padding:1px 5px;font-size:.66rem;font-family:monospace;}
+  .qcard{background:var(--bl);border-radius:14px;padding:30px 38px;box-shadow:0 4px 20px rgba(27,67,50,.13);border-top:5px solid var(--am);margin-bottom:18px;}
+  .qtxt{font-size:1.06rem;font-style:italic;color:var(--gr);line-height:1.65;margin-bottom:20px;}
+  .qinp{width:100%;border:2px solid var(--azc);border-radius:9px;padding:11px 14px;font-family:inherit;font-size:.92rem;color:var(--gr);outline:none;resize:vertical;min-height:74px;transition:border-color .2s;}
+  .qinp:focus{border-color:var(--azm);}
+  .qres{margin-top:14px;border-radius:9px;padding:12px 16px;font-size:.9rem;line-height:1.5;display:none;}
+  .qres.ok{background:var(--vdf);border-left:4px solid var(--vd);color:#145a34;}
+  .qres.ko{background:var(--rjf);border-left:4px solid var(--rj);color:#7b1a12;}
+  .qres .rl{font-weight:700;margin-bottom:3px;}
+  .rp{background:var(--bl);border-radius:14px;padding:42px;box-shadow:0 4px 20px rgba(27,67,50,.13);text-align:center;display:none;}
+  .re{font-size:3.2rem;margin-bottom:12px;}
+  .rt{font-size:1.38rem;font-weight:700;color:var(--azm);margin-bottom:7px;}
+  .rs{font-size:2.7rem;font-weight:800;color:var(--vd);margin-bottom:4px;}
+  .rsb{color:var(--grm);font-size:.88rem;margin-bottom:22px;}
+  .rb{background:var(--grc);border-radius:30px;height:9px;max-width:310px;margin:0 auto 24px;overflow:hidden;}
+  .rf{height:100%;border-radius:30px;background:linear-gradient(90deg,var(--vd),var(--azm));transition:width 1s ease;}
+  .lhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+  .srch{border:2px solid var(--azc);border-radius:9px;padding:8px 13px;font-family:inherit;font-size:.86rem;outline:none;width:230px;transition:border-color .2s;}
+  .srch:focus{border-color:var(--azm);}
+  .lgrid{display:flex;flex-direction:column;gap:7px;}
+  .litem{background:var(--bl);border-radius:10px;border:1.5px solid var(--azc);overflow:hidden;}
+  .litem:hover{box-shadow:0 2px 12px rgba(27,67,50,.1);}
+  .lq{background:var(--azf);padding:11px 16px;font-size:.86rem;font-weight:600;color:var(--azm);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .lq:hover{background:var(--azc);}
+  .la{padding:11px 16px;font-size:.86rem;color:var(--gr);line-height:1.5;border-top:1px solid var(--azc);display:none;}
+  .la.open{display:block;}
+  .chv{transition:transform .2s;}
+  .chv.open{transform:rotate(180deg);}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-t">🌐 Tecnologías Emergentes — Semana 1</div>
+    <div class="hdr-s">IoT · Redes · Arquitectura · Universidad Internacional del Ecuador · Loja</div>
+  </div>
+  <div class="badge">50 tarjetas</div>
+</div>
+
+<div class="tabs">
+  <div class="tab on"  onclick="gTab('e')">🃏 Estudiar</div>
+  <div class="tab"     onclick="gTab('q')">✏️ Quiz</div>
+  <div class="tab"     onclick="gTab('l')">📋 Lista completa</div>
+</div>
+
+<div class="main">
+
+  <!-- ESTUDIO -->
+  <div id="pE">
+    <div class="pw"><div class="pf" id="PF" style="width:2%"></div></div>
+    <div class="pi"><span>Tarjeta <strong id="PN">1</strong> de <strong id="PT">50</strong></span><span id="PPct">2%</span></div>
+    <div class="scene">
+      <div class="c3d" id="CARD" onclick="doFlip()">
+        <div class="face front">
+          <div class="flbl">Pregunta</div>
+          <div class="ftxt" id="CQ"></div>
+          <div class="fhint">▾ Clic para ver la respuesta</div>
+        </div>
+        <div class="face back">
+          <div class="flbl">Respuesta</div>
+          <div class="ftxt" id="CA"></div>
+          <div class="fhint">▾ Clic para volver</div>
+        </div>
+      </div>
+    </div>
+    <div class="rans" id="RANS" style="visibility:hidden">
+      <button class="btn br" onclick="mark(false)">✗ No lo sabía</button>
+      <button class="btn bv" onclick="mark(true)">✓ Lo sabía</button>
+    </div>
+    <div class="rnav">
+      <button class="btn bo bic" id="BP" onclick="prev()">←</button>
+      <button class="btn bo bsm" onclick="resetE()">↺ Reiniciar</button>
+      <button class="btn bo bsm" onclick="shuffle()">🔀 Aleatorio</button>
+      <button class="btn bo bic" id="BN" onclick="next()">→</button>
+    </div>
+    <div class="stats">
+      <div class="pill"><span class="dot dv"></span>Sabidas: <strong id="SB">0</strong></div>
+      <div class="pill"><span class="dot dr"></span>No sabidas: <strong id="SM">0</strong></div>
+      <div class="pill"><span class="dot dg"></span>Pendientes: <strong id="SP">50</strong></div>
+    </div>
+    <div class="khint"><kbd>Espacio</kbd> voltear | <kbd>→</kbd> siguiente | <kbd>←</kbd> anterior | <kbd>Y</kbd> sabida | <kbd>N</kbd> no sabida</div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="pQ">
+    <div id="QCont">
+      <div class="pw"><div class="pf" id="QF" style="width:2%"></div></div>
+      <div class="pi"><span>Pregunta <strong id="QN">1</strong> de <strong id="QT">50</strong></span><span id="QPct">2%</span></div>
+      <div class="qcard">
+        <div class="qtxt" id="QQ"></div>
+        <textarea class="qinp" id="QI" placeholder="Escribe tu respuesta aquí…" rows="3"></textarea>
+        <div class="qres" id="QR"><div class="rl" id="QRL"></div><div id="QRA"></div></div>
+      </div>
+      <div class="rnav">
+        <button class="btn bp" id="BV" onclick="verif()">Verificar respuesta</button>
+        <button class="btn bo" id="BQN" onclick="nextQ()" style="display:none">Siguiente →</button>
+      </div>
+    </div>
+    <div class="rp" id="QRes">
+      <div class="re" id="RE">🎉</div>
+      <div class="rt">¡Quiz completado!</div>
+      <div class="rs" id="RS"></div>
+      <div class="rsb" id="RSB"></div>
+      <div class="rb"><div class="rf" id="RF" style="width:0%"></div></div>
+      <div class="rnav">
+        <button class="btn bp" onclick="resetQ()">↺ Intentar de nuevo</button>
+        <button class="btn bo" onclick="gTab('e')">Estudiar tarjetas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTA -->
+  <div id="pL">
+    <div class="lhdr">
+      <span style="font-weight:700;color:var(--azm)">Todas las tarjetas (50)</span>
+      <input type="text" class="srch" id="SRCH" placeholder="🔍 Buscar…" oninput="filterL()"/>
+    </div>
+    <div class="lgrid" id="LG"></div>
+  </div>
+
+</div>
+
+<script>
+var D=[
+["¿Quién acuñó el término 'Internet of Things' (IoT) en 1999?","Kevin Ashton."],
+["Según la definición de Vermesan, ¿qué es esencialmente el IoT?","Una interacción entre los mundos físico y digital."],
+["¿En qué punto histórico sitúa Cisco el nacimiento del IoT?","Cuando el número de objetos conectados superó al número de personas en el planeta."],
+["¿Cuántos dispositivos IoT activos se proyectan para el cierre de 2025?","21.100 millones de dispositivos."],
+["El volumen de datos generado anualmente por el IoT para 2025 se estima en _____ zettabytes.","79.4"],
+["¿Cuál es la condición 'sine qua non' (indispensable) del IoT?","La conectividad."],
+["¿Por qué el espacio de direcciones IPv4 es insuficiente para el IoT?","Se agotó en 2011 y solo ofrece unos 4.300 millones de direcciones."],
+["¿Cuántas direcciones únicas puede asignar teóricamente el protocolo IPv6?","Aproximadamente 3.4 × 10^38 direcciones."],
+["Característica: Consciencia del contexto (Context awareness)","Capacidad del sistema para adaptar su comportamiento según el estado del entorno y reglas definidas."],
+["¿Qué implica la 'Escalabilidad' en el diseño de un sistema IoT?","Poder crecer en dispositivos y datos sin degradar el rendimiento ni rediseñar la arquitectura."],
+["¿A qué se refiere la 'Heterogeneidad' en el ecosistema IoT?","A la coexistencia de dispositivos de distintos fabricantes, sistemas operativos y protocolos."],
+["¿Cuál se considera históricamente el 'talón de Aquiles' del IoT?","La seguridad y la privacidad."],
+["¿Qué función cumple un sensor en un sistema IoT?","Convierte una magnitud física en una señal eléctrica procesable digitalmente."],
+["¿Qué función cumple un actuador en un sistema IoT?","Convierte una señal eléctrica en una acción física en el entorno."],
+["Concepto: Ciclo fundamental del IoT","Percibir → Procesar → Actuar."],
+["¿Cuáles son los cuatro bloques constructivos básicos de un sistema IoT?","Sensores, procesadores, gateways y aplicaciones."],
+["¿Cuál es la función principal del procesador en un nodo IoT?","Procesar datos capturados para extraer valor y gestionar la seguridad/cifrado."],
+["¿Qué diferencia principal de rol hay entre un ESP32 y una Raspberry Pi en IoT?","El ESP32 suele ser un nodo sensor/actuador de campo, mientras la Raspberry Pi actúa como gateway o servidor local."],
+["¿Cuál es el consumo aproximado de un ESP32 en modo 'deep sleep'?","Menos de 10 μA."],
+["¿Qué bloque actúa como 'traductor' entre protocolos especializados y la red TCP/IP?","El Gateway."],
+["¿En qué consiste el 'Edge Computing' o 'Fog Computing'?","Realizar el procesamiento y filtrado de datos localmente, cerca de donde se recolectan."],
+["¿Cuál es el beneficio de filtrar datos en el Gateway antes de enviarlos a la nube?","Reduce el tráfico de red, la latencia y los costos de transmisión."],
+["¿Qué capa del modelo de 3 capas se encarga de recolectar información del entorno?","Capa de Percepción."],
+["¿Cuál es la función de la Capa de Red en el modelo de 3 capas?","Transportar los datos desde la capa de percepción hasta la capa de aplicación."],
+["¿De qué es responsable la Capa de Aplicación en la arquitectura IoT?","De entregar servicios específicos al usuario y transformar datos en información útil."],
+["¿Qué capas adicionales añade el modelo de 5 capas al modelo estándar?","Capa de Procesamiento (Middleware) y Capa de Negocio."],
+["¿Qué función tiene el Middleware en la arquitectura de 5 capas?","Almacenar, analizar y procesar grandes volúmenes de datos provenientes de la capa de transporte."],
+["¿Cuántas capas tiene el modelo de referencia del IoT World Forum (Cisco)?","Siete capas."],
+["¿Por qué se prefiere a veces UDP sobre TCP en comunicaciones de sensores IoT?","Es más ligero y no requiere confirmación de cada paquete, ahorrando energía en dispositivos de batería."],
+["¿Qué significa el modelo de servicio PaaS en el contexto de plataformas IoT?","Platform as a Service: el proveedor gestiona la infraestructura y entrega un entorno para desarrollar/gestionar IoT."],
+["¿Qué diferencia el análisis 'en tiempo real' (stream) del análisis 'en lote' (batch)?","El tiempo real detecta eventos inmediatos; el lote analiza datos históricos para encontrar tendencias a largo plazo."],
+["¿Cuál es el alcance típico de la tecnología LoRaWAN?","Entre 2 y 15 kilómetros."],
+["¿Para qué tipo de aplicaciones es ideal la tecnología Bluetooth Low Energy (BLE)?","Wearables y sensores de salud que requieren muy bajo consumo a corta distancia."],
+["¿Qué es NB-IoT?","Una tecnología celular de banda estrecha diseñada para dispositivos de baja potencia y baja velocidad."],
+["¿Cuál fue la causa principal del éxito del ataque de la botnet Mirai en 2016?","El uso de nombres de usuario y contraseñas por defecto en dispositivos IoT."],
+["¿Qué tecnología permite actualizar el firmware de un dispositivo IoT de forma remota?","Actualizaciones OTA (Over-The-Air)."],
+["En el protocolo MQTT, ¿cuál es la función del 'Broker'?","Actuar como servidor central que recibe mensajes y los distribuye a los clientes suscritos."],
+["¿Qué componente del ESP32 permite el almacenamiento cifrado de credenciales?","El módulo de efuse."],
+["En el modelo de 7 capas, ¿qué ocurre en la capa 3 (Edge Computing)?","Se procesan y filtran los datos cerca de los sensores para reducir el tráfico hacia la nube."],
+["¿Qué magnitud física mide un sensor DHT22?","Temperatura y humedad relativa."],
+["¿Qué magnitud mide un sensor MPU-6050?","Aceleración y giroscopía en 6 ejes."],
+["¿Qué es un 'Constrained Network' (Red Restringida)?","Redes con bajo ancho de banda, alta latencia y pérdida frecuente de paquetes."],
+["¿Para qué sirve el estándar 6LoWPAN?","Para optimizar y comprimir el encabezado de IPv6 en redes inalámbricas de baja potencia."],
+["¿Qué rol cumplen los 'Agentes' en un ecosistema IoT?","Son las personas (ingenieros, operadores, stakeholders) que diseñan, operan y toman decisiones sobre el sistema."],
+["¿Cuál es la velocidad de reloj típica del procesador Xtensa LX6 del ESP32?","240 MHz."],
+["¿Qué ventaja ofrece el uso de WiFi HaLow (802.11ah) sobre el WiFi estándar en IoT?","Mayor alcance (hasta 1 km) y mejor penetración de obstáculos usando la frecuencia de 900 MHz."],
+["¿Cuál es el valor de mercado global proyectado del IoT para 2032?","Más de 4 billones de dólares."],
+["¿Qué protocolo de transporte utiliza MQTT por defecto para asegurar la fiabilidad?","TCP."],
+["¿Cuál es la función de la Capa de Negocio en el modelo de 5 capas?","Gestión estratégica, modelos de negocio y decisiones basadas en los datos del sistema completo."],
+["En IoT, ¿qué permite que un objeto inanimado tenga una 'identidad única' en la red global?","La asignación de una dirección IP (preferiblemente IPv6) o identificadores únicos como la dirección MAC."]
+];
+
+var cards=D.slice(),idx=0,flipped=false,score={b:0,m:0},answered=new Set();
+var qCards=D.slice(),qIdx=0,qScore=0,qDone=false;
+
+function gTab(p){
+  document.getElementById('pE').style.display=p==='e'?'block':'none';
+  document.getElementById('pQ').style.display=p==='q'?'block':'none';
+  document.getElementById('pL').style.display=p==='l'?'block':'none';
+  document.querySelectorAll('.tab').forEach(function(t,i){t.classList.toggle('on',['e','q','l'][i]===p);});
+  if(p==='l') buildL();
+}
+function render(){
+  var c=cards[idx];
+  document.getElementById('CQ').textContent=c[0];
+  document.getElementById('CA').textContent=c[1];
+  document.getElementById('CARD').classList.remove('fl');
+  flipped=false;
+  document.getElementById('RANS').style.visibility='hidden';
+  var tot=cards.length,pct=Math.round(((idx+1)/tot)*100);
+  document.getElementById('PN').textContent=idx+1;
+  document.getElementById('PT').textContent=tot;
+  document.getElementById('PPct').textContent=pct+'%';
+  document.getElementById('PF').style.width=pct+'%';
+  document.getElementById('BP').disabled=idx===0;
+  document.getElementById('BN').disabled=idx===tot-1;
+  updStats();
+}
+function doFlip(){
+  flipped=!flipped;
+  document.getElementById('CARD').classList.toggle('fl',flipped);
+  document.getElementById('RANS').style.visibility=flipped?'visible':'hidden';
+}
+function mark(ok){
+  if(!answered.has(idx)){if(ok)score.b++;else score.m++;answered.add(idx);}
+  updStats();
+  if(idx<cards.length-1){idx++;render();}
+}
+function next(){if(idx<cards.length-1){idx++;render();}}
+function prev(){if(idx>0){idx--;render();}}
+function shuffle(){
+  for(var i=cards.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=cards[i];cards[i]=cards[j];cards[j]=t;}
+  idx=0;score={b:0,m:0};answered=new Set();render();
+}
+function resetE(){cards=D.slice();idx=0;score={b:0,m:0};answered=new Set();render();}
+function updStats(){
+  document.getElementById('SB').textContent=score.b;
+  document.getElementById('SM').textContent=score.m;
+  document.getElementById('SP').textContent=cards.length-answered.size;
+}
+function qRender(){
+  var c=qCards[qIdx];
+  document.getElementById('QQ').textContent=c[0];
+  document.getElementById('QI').value='';
+  document.getElementById('QI').disabled=false;
+  document.getElementById('QR').style.display='none';
+  document.getElementById('BV').style.display='inline-flex';
+  document.getElementById('BQN').style.display='none';
+  qDone=false;
+  var pct=Math.round(((qIdx+1)/qCards.length)*100);
+  document.getElementById('QN').textContent=qIdx+1;
+  document.getElementById('QT').textContent=qCards.length;
+  document.getElementById('QPct').textContent=pct+'%';
+  document.getElementById('QF').style.width=pct+'%';
+}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,'').trim();}
+function verif(){
+  if(qDone)return;
+  var inp=document.getElementById('QI').value.trim();
+  if(!inp){document.getElementById('QI').style.borderColor='#C0392B';setTimeout(function(){document.getElementById('QI').style.borderColor='';},700);return;}
+  qDone=true;
+  document.getElementById('QI').disabled=true;
+  var ans=qCards[qIdx][1];
+  var ok=norm(inp).includes(norm(ans).slice(0,18))||norm(ans).includes(norm(inp).slice(0,18));
+  var res=document.getElementById('QR');
+  res.className='qres '+(ok?'ok':'ko');
+  document.getElementById('QRL').textContent=ok?'✓ ¡Correcto!':'✗ Respuesta correcta:';
+  document.getElementById('QRA').textContent=ok?'¡Bien hecho!':ans;
+  res.style.display='block';
+  if(ok)qScore++;
+  document.getElementById('BV').style.display='none';
+  document.getElementById('BQN').style.display='inline-flex';
+  document.getElementById('BQN').textContent=qIdx<qCards.length-1?'Siguiente →':'Ver resultado';
+}
+function nextQ(){if(qIdx<qCards.length-1){qIdx++;qRender();}else{showRes();}}
+function showRes(){
+  document.getElementById('QCont').style.display='none';
+  document.getElementById('QRes').style.display='block';
+  var pct=Math.round((qScore/qCards.length)*100);
+  document.getElementById('RS').textContent=qScore+' / '+qCards.length;
+  document.getElementById('RSB').textContent=pct+'% de respuestas correctas';
+  setTimeout(function(){document.getElementById('RF').style.width=pct+'%';},120);
+  document.getElementById('RE').textContent=pct>=90?'🏆':pct>=75?'🎉':pct>=60?'👍':pct>=40?'📖':'😅';
+}
+function resetQ(){
+  qCards=D.slice();
+  for(var i=qCards.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=qCards[i];qCards[i]=qCards[j];qCards[j]=t;}
+  qIdx=0;qScore=0;qDone=false;
+  document.getElementById('QCont').style.display='block';
+  document.getElementById('QRes').style.display='none';
+  qRender();
+}
+function buildL(f){
+  var g=document.getElementById('LG');g.innerHTML='';
+  var fl=(f||'').toLowerCase();
+  D.forEach(function(d,i){
+    if(fl&&d[0].toLowerCase().indexOf(fl)<0&&d[1].toLowerCase().indexOf(fl)<0)return;
+    var el=document.createElement('div');el.className='litem';
+    el.innerHTML='<div class="lq" onclick="this.nextElementSibling.classList.toggle(\'open\');this.querySelector(\'.chv\').classList.toggle(\'open\');"><span>'+(i+1)+'. '+esc(d[0])+'</span><span class="chv">▾</span></div><div class="la">'+esc(d[1])+'</div>';
+    g.appendChild(el);
+  });
+}
+function filterL(){buildL(document.getElementById('SRCH').value);}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+document.addEventListener('keydown',function(e){
+  if(document.getElementById('pE').style.display==='none')return;
+  var tag=document.activeElement.tagName;
+  if(tag==='TEXTAREA'||tag==='INPUT')return;
+  if(e.key==='ArrowRight')next();
+  else if(e.key==='ArrowLeft')prev();
+  else if(e.key===' '){e.preventDefault();doFlip();}
+  else if((e.key==='y'||e.key==='Y')&&flipped)mark(true);
+  else if((e.key==='n'||e.key==='N')&&flipped)mark(false);
+});
+document.getElementById('pE').style.display='block';
+render();
+qRender();
+</script>
+</body>
+</html>
