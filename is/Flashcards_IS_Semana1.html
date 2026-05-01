@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards — Ingeniería de Software · Semana 1</title>
+<style>
+  /* Sin dependencias externas — todo funciona offline y en Canvas */
+  :root {
+    --azul:      #1F4E79;
+    --azul-m:    #2E75B6;
+    --azul-c:    #BDD7EE;
+    --azul-f:    #EBF4FF;
+    --verde:     #1A7A4A;
+    --verde-f:   #E6F4ED;
+    --rojo:      #C0392B;
+    --rojo-f:    #FDECEA;
+    --amarillo:  #F39C12;
+    --amar-f:    #FEF9EC;
+    --gris:      #1A202C;
+    --gris-m:    #4A5568;
+    --gris-c:    #EDF2F7;
+    --blanco:    #FFFFFF;
+    --sombra:    0 4px 20px rgba(31,78,121,.14);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    font-size: 16px;
+    background: #EBF4FF;
+    color: var(--gris);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  .hdr {
+    background: var(--azul);
+    color: #fff;
+    padding: 16px 24px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hdr-t  { font-size: 1rem; font-weight: 700; }
+  .hdr-s  { font-size: .75rem; opacity: .7; margin-top: 2px; }
+  .hdr-badge {
+    background: rgba(255,255,255,.2);
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: .8rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    background: #163d61;
+    display: flex;
+    padding: 0 24px;
+  }
+  .tab {
+    padding: 11px 20px;
+    color: rgba(255,255,255,.55);
+    font-size: .88rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    user-select: none;
+    transition: color .15s;
+  }
+  .tab:hover  { color: rgba(255,255,255,.85); }
+  .tab.active { color: #fff; border-bottom-color: #fff; }
+
+  /* ── MAIN ── */
+  .main { max-width: 820px; margin: 0 auto; padding: 28px 20px 60px; }
+
+  /* ── BARRA PROGRESO ── */
+  .prog-wrap  { margin-bottom: 8px; background: var(--azul-c); border-radius: 30px; height: 7px; overflow: hidden; }
+  .prog-fill  { height: 100%; border-radius: 30px; background: linear-gradient(90deg, var(--azul-m), var(--verde)); transition: width .4s; }
+  .prog-info  { display: flex; justify-content: space-between; font-size: .8rem; color: var(--gris-m); margin-bottom: 24px; }
+  .prog-info strong { color: var(--azul); }
+
+  /* ── PANELS ── */
+  #pEstudio { display: block; }
+  #pQuiz    { display: none; }
+  #pLista   { display: none; }
+
+  /* ── TARJETA 3D ── */
+  .scene { perspective: 1000px; width: 100%; margin-bottom: 24px; }
+  .card3d {
+    position: relative;
+    width: 100%;
+    min-height: 240px;
+    transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.4,0,.2,1);
+    cursor: pointer;
+  }
+  .card3d.flip { transform: rotateX(180deg); }
+
+  .face {
+    position: absolute; width: 100%; min-height: 240px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    border-radius: 14px;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 36px 44px;
+    box-shadow: var(--sombra);
+  }
+  .front {
+    background: var(--blanco);
+    border: 2px solid var(--azul-c);
+    border-top: 5px solid var(--azul-m);
+  }
+  .back {
+    background: var(--azul);
+    border: 2px solid var(--azul);
+    transform: rotateX(180deg);
+  }
+  .face-lbl {
+    font-size: .68rem; font-weight: 700; letter-spacing: 1.8px;
+    text-transform: uppercase; margin-bottom: 14px; opacity: .45;
+  }
+  .front .face-lbl { color: var(--azul-m); }
+  .back  .face-lbl { color: rgba(255,255,255,.7); }
+
+  .face-txt {
+    text-align: center; line-height: 1.65;
+    font-size: 1.1rem;
+  }
+  .front .face-txt { color: var(--gris); font-style: italic; }
+  .back  .face-txt { color: #fff; font-weight: 500; }
+
+  .hint {
+    margin-top: 20px; font-size: .72rem; font-weight: 600;
+    letter-spacing: .8px; opacity: .35;
+  }
+  .front .hint { color: var(--azul-m); }
+  .back  .hint { color: #fff; }
+
+  /* ── BOTONES ── */
+  .btn {
+    border: none; outline: none; cursor: pointer;
+    font-family: inherit; font-weight: 600; font-size: .88rem;
+    border-radius: 10px; padding: 11px 22px;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: all .15s;
+  }
+  .btn:active  { transform: scale(.96); }
+  .btn:disabled{ opacity: .35; cursor: not-allowed; }
+  .btn-prim  { background: var(--azul); color: #fff; }
+  .btn-prim:hover { background: var(--azul-m); }
+  .btn-out   { background: var(--blanco); color: var(--azul); border: 2px solid var(--azul-c); }
+  .btn-out:hover { background: var(--azul-f); border-color: var(--azul-m); }
+  .btn-verde { background: var(--verde); color: #fff; }
+  .btn-verde:hover { background: #155d38; }
+  .btn-rojo  { background: var(--rojo); color: #fff; }
+  .btn-rojo:hover { background: #a52d22; }
+  .btn-sm    { padding: 8px 16px; font-size: .82rem; border-radius: 8px; }
+  .btn-ico   { padding: 10px 15px; border-radius: 50%; }
+
+  /* ── FILAS ── */
+  .row-ans {
+    display: flex; gap: 12px; justify-content: center;
+    margin-bottom: 14px; flex-wrap: wrap;
+    min-height: 46px;
+  }
+  .row-nav {
+    display: flex; gap: 12px; align-items: center;
+    justify-content: center; margin-bottom: 24px; flex-wrap: wrap;
+  }
+
+  /* ── STATS ── */
+  .stats { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill {
+    background: var(--blanco); border-radius: 30px;
+    padding: 7px 16px; font-size: .82rem; font-weight: 600;
+    box-shadow: 0 1px 5px rgba(0,0,0,.08);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .dv { background: var(--verde); }
+  .dr { background: var(--rojo); }
+  .dg { background: var(--gris-m); }
+
+  /* ── QUIZ ── */
+  .qcard {
+    background: var(--blanco); border-radius: 14px;
+    padding: 32px 40px; box-shadow: var(--sombra);
+    border-top: 5px solid var(--amarillo); margin-bottom: 20px;
+  }
+  .q-txt {
+    font-size: 1.08rem; font-style: italic;
+    color: var(--gris); line-height: 1.65; margin-bottom: 22px;
+  }
+  .q-inp {
+    width: 100%; border: 2px solid var(--azul-c); border-radius: 10px;
+    padding: 12px 15px; font-family: inherit; font-size: .95rem;
+    color: var(--gris); outline: none; resize: vertical; min-height: 80px;
+    transition: border-color .2s;
+  }
+  .q-inp:focus { border-color: var(--azul-m); }
+  .q-res {
+    margin-top: 16px; border-radius: 10px; padding: 14px 18px;
+    font-size: .92rem; line-height: 1.55; display: none;
+  }
+  .q-res.ok  { background: var(--verde-f); border-left: 4px solid var(--verde); color: #145a34; }
+  .q-res.ko  { background: var(--rojo-f);  border-left: 4px solid var(--rojo);  color: #7b1a12; }
+  .q-res .rl { font-weight: 700; margin-bottom: 4px; }
+
+  /* ── RESULTADO QUIZ ── */
+  .res-panel {
+    background: var(--blanco); border-radius: 14px; padding: 44px;
+    box-shadow: var(--sombra); text-align: center; display: none;
+  }
+  .res-emoji  { font-size: 3.5rem; margin-bottom: 14px; }
+  .res-titulo { font-size: 1.45rem; font-weight: 700; color: var(--azul); margin-bottom: 8px; }
+  .res-score  { font-size: 2.8rem; font-weight: 800; color: var(--verde); margin-bottom: 4px; }
+  .res-sub    { color: var(--gris-m); font-size: .9rem; margin-bottom: 24px; }
+  .res-bar    { background: var(--gris-c); border-radius: 30px; height: 10px; max-width: 320px; margin: 0 auto 28px; overflow: hidden; }
+  .res-fill   { height: 100%; border-radius: 30px; background: linear-gradient(90deg, var(--verde), var(--azul-m)); transition: width 1s ease; }
+
+  /* ── LISTA ── */
+  .lista-hdr { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .srch {
+    border: 2px solid var(--azul-c); border-radius: 10px;
+    padding: 9px 14px; font-family: inherit; font-size: .88rem;
+    outline: none; width: 240px; transition: border-color .2s;
+  }
+  .srch:focus { border-color: var(--azul-m); }
+  .lgrid { display: flex; flex-direction: column; gap: 8px; }
+  .litem { background: var(--blanco); border-radius: 12px; border: 1.5px solid var(--azul-c); overflow: hidden; }
+  .litem:hover { box-shadow: 0 2px 14px rgba(31,78,121,.1); }
+  .lq {
+    background: var(--azul-f); padding: 12px 18px;
+    font-size: .88rem; font-weight: 600; color: var(--azul);
+    cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .lq:hover { background: var(--azul-c); }
+  .la { padding: 12px 18px; font-size: .88rem; color: var(--gris); line-height: 1.55; border-top: 1px solid var(--azul-c); display: none; }
+  .la.open { display: block; }
+  .chv { transition: transform .2s; }
+  .chv.open { transform: rotate(180deg); }
+
+  /* ── TECLADO HINT ── */
+  .kbd-hint {
+    text-align: center; font-size: .72rem; color: var(--gris-m);
+    margin-top: 8px; opacity: .7;
+  }
+  kbd {
+    background: var(--gris-c); border: 1px solid #cbd5e0;
+    border-radius: 4px; padding: 1px 6px; font-size: .7rem;
+    font-family: monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-t">📚 Ingeniería de Software — Semana 1</div>
+    <div class="hdr-s">LTI_05A_INS · Universidad Internacional del Ecuador · Loja</div>
+  </div>
+  <div class="hdr-badge">50 tarjetas</div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="showP('estudio')">🃏 Estudiar</div>
+  <div class="tab"        onclick="showP('quiz')">✏️ Quiz</div>
+  <div class="tab"        onclick="showP('lista')">📋 Lista completa</div>
+</div>
+
+<div class="main">
+
+  <!-- PANEL ESTUDIO -->
+  <div id="pEstudio">
+    <div class="prog-wrap"><div class="prog-fill" id="pFill" style="width:2%"></div></div>
+    <div class="prog-info">
+      <span>Tarjeta <strong id="pNum">1</strong> de <strong id="pTot">50</strong></span>
+      <span id="pPct">2%</span>
+    </div>
+
+    <div class="scene">
+      <div class="card3d" id="c3d" onclick="doFlip()">
+        <div class="face front">
+          <div class="face-lbl">Pregunta</div>
+          <div class="face-txt" id="cQ">cargando…</div>
+          <div class="hint">▾ Clic para ver la respuesta</div>
+        </div>
+        <div class="face back">
+          <div class="face-lbl">Respuesta</div>
+          <div class="face-txt" id="cA">cargando…</div>
+          <div class="hint">▾ Clic para volver</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row-ans" id="rowAns" style="visibility:hidden">
+      <button class="btn btn-rojo"  onclick="mark(false)">✗ No lo sabía</button>
+      <button class="btn btn-verde" onclick="mark(true)">✓ Lo sabía</button>
+    </div>
+
+    <div class="row-nav">
+      <button class="btn btn-out btn-ico" id="bPrev" onclick="prev()">←</button>
+      <button class="btn btn-out btn-sm"  onclick="resetE()">↺ Reiniciar</button>
+      <button class="btn btn-out btn-sm"  onclick="shuffle()">🔀 Aleatorio</button>
+      <button class="btn btn-out btn-ico" id="bNext" onclick="next()">→</button>
+    </div>
+
+    <div class="stats">
+      <div class="pill"><span class="dot dv"></span> Sabidas: <strong id="sBien">0</strong></div>
+      <div class="pill"><span class="dot dr"></span> No sabidas: <strong id="sMal">0</strong></div>
+      <div class="pill"><span class="dot dg"></span> Pendientes: <strong id="sPend">50</strong></div>
+    </div>
+    <div class="kbd-hint">
+      <kbd>Espacio</kbd> voltear &nbsp;|&nbsp; <kbd>→</kbd> siguiente &nbsp;|&nbsp; <kbd>←</kbd> anterior &nbsp;|&nbsp; <kbd>Y</kbd> sabida &nbsp;|&nbsp; <kbd>N</kbd> no sabida
+    </div>
+  </div>
+
+  <!-- PANEL QUIZ -->
+  <div id="pQuiz">
+    <div id="qContenido">
+      <div class="prog-wrap"><div class="prog-fill" id="qFill" style="width:2%"></div></div>
+      <div class="prog-info">
+        <span>Pregunta <strong id="qNum">1</strong> de <strong id="qTot">50</strong></span>
+        <span id="qPct">2%</span>
+      </div>
+      <div class="qcard">
+        <div class="q-txt" id="qQ">cargando…</div>
+        <textarea class="q-inp" id="qInp" placeholder="Escribe tu respuesta aquí…" rows="3"></textarea>
+        <div class="q-res" id="qRes">
+          <div class="rl" id="qRL"></div>
+          <div id="qRA"></div>
+        </div>
+      </div>
+      <div class="row-nav">
+        <button class="btn btn-prim" id="bVerif" onclick="verif()">Verificar respuesta</button>
+        <button class="btn btn-out"  id="bQNext" onclick="nextQ()" style="display:none">Siguiente →</button>
+      </div>
+    </div>
+    <div class="res-panel" id="qResultado">
+      <div class="res-emoji" id="rEmoji">🎉</div>
+      <div class="res-titulo">¡Quiz completado!</div>
+      <div class="res-score" id="rScore"></div>
+      <div class="res-sub"   id="rSub"></div>
+      <div class="res-bar"><div class="res-fill" id="rFill" style="width:0%"></div></div>
+      <div class="row-nav">
+        <button class="btn btn-prim" onclick="resetQ()">↺ Intentar de nuevo</button>
+        <button class="btn btn-out"  onclick="showP('estudio')">Estudiar tarjetas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL LISTA -->
+  <div id="pLista">
+    <div class="lista-hdr">
+      <span style="font-weight:700;color:var(--azul);font-size:1rem">Todas las tarjetas (50)</span>
+      <input type="text" class="srch" id="srch" placeholder="🔍 Buscar…" oninput="filterL()" />
+    </div>
+    <div class="lgrid" id="lgrid"></div>
+  </div>
+
+</div>
+
+<script>
+// ── DATOS ────────────────────────────────────────────────────────
+const D = [
+  ["¿Cómo define el IEEE la Ingeniería de Software?","Es la aplicación de un enfoque sistemático, disciplinado y cuantificable al desarrollo, operación y mantenimiento del software."],
+  ["Diferencia fundamental entre la programación y la ingeniería de software según el material.","La ingeniería aplica métodos sistemáticos y probados para construir software confiable, seguro y mantenible a escala."],
+  ["Según Ian Sommerville, ¿qué aspectos abarca la ingeniería de software?","Todos los aspectos de la producción de software, desde la especificación inicial hasta el mantenimiento posterior al uso."],
+  ["Nombre de la capa base en la tecnología de capas de la ingeniería de software de Pressman.","Calidad."],
+  ["Propósito de la capa de 'procesos' en el modelo de Pressman.","Define un marco de trabajo que permite el control de gestión de proyectos y establece el contexto técnico."],
+  ["En el modelo de Pressman, ¿qué proporcionan los 'métodos' de ingeniería de software?","Proporcionan el 'cómo' técnico para construir software, incluyendo análisis de requerimientos, diseño y construcción."],
+  ["Concepto: Naturaleza dual del software como 'producto'.","El software actúa como producto cuando entrega el potencial de cómputo y valor directo al usuario."],
+  ["Concepto: Naturaleza dual del software como 'vehículo'.","Actúa como base para el control de la computadora, redes o la creación de otros programas."],
+  ["¿Cuál fue el detonante histórico que dio origen formal a la disciplina de la ingeniería de software?","La crisis del software en los años 60."],
+  ["Enunciado de la Ley de Brooks.","Agregar personal a un proyecto de software retrasado lo retrasa más."],
+  ["Fórmula para calcular el número de canales de comunicación en un equipo de N personas.","N × (N-1) / 2"],
+  ["¿Qué evento histórico en 1968 acuñó formalmente el término 'Ingeniería de Software'?","La Conferencia de la OTAN celebrada en Garmisch, Alemania."],
+  ["Implicación del modelo SaaS (Software as a Service) para el ciclo de vida del software.","El software nunca se considera 'terminado' del todo, ya que se actualiza y despliega continuamente en la nube."],
+  ["Principio 1 del Código de Ética IEEE/ACM: Público.","Los ingenieros de software actuarán de manera consistente con el interés público."],
+  ["Principio 3 del Código de Ética IEEE/ACM: Producto.","Los ingenieros asegurarán que sus productos y modificaciones cumplan con los más altos estándares profesionales."],
+  ["Principio 4 del Código de Ética IEEE/ACM: Juicio.","Los ingenieros de software mantendrán integridad e independencia en su juicio profesional."],
+  ["Principio 8 del Código de Ética IEEE/ACM: Personal.","Los ingenieros participarán en el aprendizaje continuo a lo largo de su carrera."],
+  ["¿Cuál es la obligación ética principal al usar IA en el desarrollo según el curso?","Actuar como piloto (verificar y entender el código generado) y no como pasajero del copiloto automático."],
+  ["Definición de stakeholder según Sommerville.","Personas u organizaciones que tienen un interés en el sistema y son afectadas por su desarrollo o despliegue."],
+  ["Categoría de stakeholder: Usuarios primarios.","Son aquellos que interactúan directamente con el sistema en su trabajo cotidiano."],
+  ["Categoría de stakeholder: Patrocinadores.","Personas que financian y aprueban el proyecto, teniendo autoridad sobre el alcance."],
+  ["Estrategia de gestión para stakeholders con Alto Poder y Alto Interés.","Gestionar de cerca (involucrar activamente y consultar decisiones clave)."],
+  ["Estrategia de gestión para stakeholders con Alto Poder y Bajo Interés.","Mantener satisfechos (informar periódicamente para evitar bloqueos)."],
+  ["Estrategia de gestión para stakeholders con Bajo Poder y Alto Interés.","Mantener informados (son fuentes valiosas de requerimientos detallados)."],
+  ["Estrategia de gestión para stakeholders con Bajo Poder y Bajo Interés.","Monitorear (mantener contacto mínimo, ya que su situación puede cambiar)."],
+  ["¿Qué es la 'visión del producto'?","Una declaración concisa que define qué problema existe, para quién y qué valor ofrece la solución."],
+  ["Las cuatro actividades fundamentales de cualquier proceso de software.","Especificación, Desarrollo, Validación y Evolución."],
+  ["Actividad de proceso: Especificación.","Proceso de entender y documentar qué debe hacer el sistema y sus restricciones."],
+  ["Actividad de proceso: Validación.","Verificación de que el sistema realmente cumple con lo que los stakeholders necesitan."],
+  ["Diferencia entre verificación y validación.","Verificación comprueba si el producto es fiel al diseño; validación comprueba si el producto satisface al cliente."],
+  ["¿A qué se refiere la 'evolución' en el proceso de software?","A la actividad de adaptar el sistema a los cambios de negocio y tecnología a lo largo del tiempo."],
+  ["Característica distintiva del modelo en cascada (Waterfall).","Organiza las actividades de forma estrictamente secuencial, donde cada fase debe aprobarse antes de iniciar la siguiente."],
+  ["Principal desventaja del modelo en cascada ante el cambio.","Tiene una flexibilidad muy baja, haciendo que cambiar requerimientos en fases avanzadas sea extremadamente costoso."],
+  ["Funcionamiento del modelo incremental.","Divide el sistema en versiones sucesivas que añaden funcionalidad, permitiendo entregas tempranas al cliente."],
+  ["Principal beneficio del modelo incremental para el cliente.","El cliente recibe valor funcional pronto y puede dar feedback para corregir errores de requerimientos."],
+  ["Elemento central que añade el modelo en espiral de Boehm al proceso incremental.","Un elemento sistemático de gestión de riesgos en cada ciclo."],
+  ["¿Cuál es el modo dominante de construcción de software hoy en día según Sommerville?","Procesos basados en reutilización (integración de componentes, librerías y APIs existentes)."],
+  ["Contexto ideal para aplicar el modelo en cascada.","Proyectos con requerimientos estables, bien definidos y sistemas con regulación estricta (ej. aviación)."],
+  ["Contexto ideal para aplicar el modelo incremental.","La mayoría de aplicaciones de negocio donde los requerimientos evolucionan o no están claros al inicio."],
+  ["Atributos de calidad: Mantenibilidad.","La facilidad con la que el software puede ser modificado para corregir errores o añadir funciones."],
+  ["Atributos de calidad: Fiabilidad (Reliability).","La capacidad del sistema para realizar sus funciones bajo condiciones específicas durante un tiempo determinado."],
+  ["Atributos de calidad: Seguridad (Security).","La capacidad del sistema para proteger la información y los datos contra accesos no autorizados."],
+  ["Atributos de calidad: Eficiencia de desempeño.","El comportamiento del software en relación con la cantidad de recursos utilizados bajo ciertas condiciones."],
+  ["Describa la tensión entre Seguridad y Usabilidad.","Aumentar los controles de seguridad (ej. MFA) suele añadir fricción y tiempo al flujo de trabajo del usuario."],
+  ["Describa la tensión entre Rendimiento y Mantenibilidad.","El código altamente optimizado para velocidad suele ser menos legible y más difícil de mantener."],
+  ["Nombre del estándar internacional para modelos de calidad de software.","ISO/IEC 25010."],
+  ["¿Qué es un 'spike' técnico en metodologías ágiles?","Una exploración técnica acotada en el tiempo para reducir la incertidumbre o riesgo de una tarea."],
+  ["Métrica de proceso: Velocidad (Velocity).","Cantidad de puntos de historia que un equipo completa en promedio durante un sprint."],
+  ["Métrica de proceso: Tiempo de ciclo (Cycle Time).","Tiempo que transcurre desde que una tarea entra en 'En progreso' hasta que se termina."],
+  ["Concepto: Deuda técnica.","Estimación del trabajo necesario para llevar el código a un estándar de calidad aceptable tras haber tomado atajos."]
+];
+
+// ── ESTADO ───────────────────────────────────────────────────────
+let cards = D.map((d,i)=>({q:d[0],a:d[1],i}));
+let idx=0, flipped=false, score={b:0,m:0}, answered=new Set();
+let qCards=D.map((d,i)=>({q:d[0],a:d[1],i})), qIdx=0, qScore=0, qDone=false;
+
+// ── TABS ─────────────────────────────────────────────────────────
+function showP(p) {
+  document.getElementById('pEstudio').style.display = p==='estudio'?'block':'none';
+  document.getElementById('pQuiz').style.display    = p==='quiz'   ?'block':'none';
+  document.getElementById('pLista').style.display   = p==='lista'  ?'block':'none';
+  document.querySelectorAll('.tab').forEach((t,i)=>
+    t.classList.toggle('active',['estudio','quiz','lista'][i]===p));
+  if(p==='lista') buildL();
+}
+
+// ── ESTUDIO ───────────────────────────────────────────────────────
+function render() {
+  const c=cards[idx];
+  document.getElementById('cQ').textContent = c.q;
+  document.getElementById('cA').textContent = c.a;
+  // reset flip
+  const el=document.getElementById('c3d');
+  el.classList.remove('flip');
+  flipped=false;
+  document.getElementById('rowAns').style.visibility='hidden';
+  // progreso
+  const tot=cards.length, pct=Math.round(((idx+1)/tot)*100);
+  document.getElementById('pNum').textContent  = idx+1;
+  document.getElementById('pTot').textContent  = tot;
+  document.getElementById('pPct').textContent  = pct+'%';
+  document.getElementById('pFill').style.width = pct+'%';
+  document.getElementById('bPrev').disabled = idx===0;
+  document.getElementById('bNext').disabled = idx===tot-1;
+  updStats();
+}
+
+function doFlip() {
+  flipped=!flipped;
+  document.getElementById('c3d').classList.toggle('flip',flipped);
+  document.getElementById('rowAns').style.visibility = flipped?'visible':'hidden';
+}
+
+function mark(ok) {
+  if(!answered.has(idx)){ if(ok) score.b++; else score.m++; answered.add(idx); }
+  updStats();
+  if(idx<cards.length-1){ idx++; render(); }
+}
+
+function next() { if(idx<cards.length-1){ idx++; render(); } }
+function prev() { if(idx>0){ idx--; render(); } }
+
+function shuffle() {
+  for(let i=cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[cards[i],cards[j]]=[cards[j],cards[i]];}
+  idx=0; score={b:0,m:0}; answered=new Set(); render();
+}
+
+function resetE() {
+  cards=D.map((d,i)=>({q:d[0],a:d[1],i}));
+  idx=0; score={b:0,m:0}; answered=new Set(); render();
+}
+
+function updStats() {
+  document.getElementById('sBien').textContent = score.b;
+  document.getElementById('sMal').textContent  = score.m;
+  document.getElementById('sPend').textContent = cards.length-answered.size;
+}
+
+// ── QUIZ ──────────────────────────────────────────────────────────
+function renderQ() {
+  const c=qCards[qIdx];
+  document.getElementById('qQ').textContent     = c.q;
+  document.getElementById('qInp').value         = '';
+  document.getElementById('qInp').disabled      = false;
+  document.getElementById('qRes').style.display = 'none';
+  document.getElementById('bVerif').style.display= 'inline-flex';
+  document.getElementById('bQNext').style.display= 'none';
+  qDone=false;
+  const pct=Math.round(((qIdx+1)/qCards.length)*100);
+  document.getElementById('qNum').textContent  = qIdx+1;
+  document.getElementById('qTot').textContent  = qCards.length;
+  document.getElementById('qPct').textContent  = pct+'%';
+  document.getElementById('qFill').style.width = pct+'%';
+}
+
+function verif() {
+  if(qDone) return;
+  const inp=document.getElementById('qInp').value.trim();
+  if(!inp){ document.getElementById('qInp').style.borderColor='var(--rojo)'; setTimeout(()=>document.getElementById('qInp').style.borderColor='',700); return; }
+  qDone=true;
+  document.getElementById('qInp').disabled=true;
+  const ok = norm(inp).includes(norm(qCards[qIdx].a).slice(0,18)) || norm(qCards[qIdx].a).includes(norm(inp).slice(0,18));
+  const res=document.getElementById('qRes');
+  res.className='q-res '+(ok?'ok':'ko');
+  document.getElementById('qRL').textContent = ok?'✓ ¡Correcto!':'✗ Respuesta correcta:';
+  document.getElementById('qRA').textContent = ok?'¡Bien hecho!':qCards[qIdx].a;
+  res.style.display='block';
+  if(ok) qScore++;
+  document.getElementById('bVerif').style.display='none';
+  document.getElementById('bQNext').style.display='inline-flex';
+  document.getElementById('bQNext').textContent = qIdx<qCards.length-1?'Siguiente →':'Ver resultado';
+}
+
+function norm(s){ return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,'').trim(); }
+
+function nextQ() {
+  if(qIdx<qCards.length-1){ qIdx++; renderQ(); }
+  else showRes();
+}
+
+function showRes() {
+  document.getElementById('qContenido').style.display='none';
+  document.getElementById('qResultado').style.display='block';
+  const pct=Math.round((qScore/qCards.length)*100);
+  document.getElementById('rScore').textContent = qScore+' / '+qCards.length;
+  document.getElementById('rSub').textContent   = pct+'% de respuestas correctas';
+  document.getElementById('rFill').style.width  = '0%';
+  setTimeout(()=>document.getElementById('rFill').style.width=pct+'%',120);
+  document.getElementById('rEmoji').textContent = pct>=90?'🏆':pct>=75?'🎉':pct>=60?'👍':pct>=40?'📖':'😅';
+}
+
+function resetQ() {
+  qCards=D.map((d,i)=>({q:d[0],a:d[1],i}));
+  for(let i=qCards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[qCards[i],qCards[j]]=[qCards[j],qCards[i]];}
+  qIdx=0; qScore=0; qDone=false;
+  document.getElementById('qContenido').style.display='block';
+  document.getElementById('qResultado').style.display='none';
+  renderQ();
+}
+
+// ── LISTA ─────────────────────────────────────────────────────────
+function buildL(f=''){
+  const g=document.getElementById('lgrid'); g.innerHTML='';
+  const fl=f.toLowerCase();
+  D.forEach((d,i)=>{
+    if(fl&&!d[0].toLowerCase().includes(fl)&&!d[1].toLowerCase().includes(fl)) return;
+    const el=document.createElement('div'); el.className='litem';
+    el.innerHTML=`<div class="lq" onclick="togL(this)"><span>${i+1}. ${esc(d[0])}</span><span class="chv">▾</span></div><div class="la">${esc(d[1])}</div>`;
+    g.appendChild(el);
+  });
+}
+function togL(el){ el.nextElementSibling.classList.toggle('open'); el.querySelector('.chv').classList.toggle('open'); }
+function filterL(){ buildL(document.getElementById('srch').value); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── TECLADO ───────────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('pEstudio').style.display==='none') return;
+  if(document.activeElement.tagName==='TEXTAREA'||document.activeElement.tagName==='INPUT') return;
+  if(e.key==='ArrowRight') next();
+  else if(e.key==='ArrowLeft') prev();
+  else if(e.key===' '){ e.preventDefault(); doFlip(); }
+  else if((e.key==='y'||e.key==='Y')&&flipped) mark(true);
+  else if((e.key==='n'||e.key==='N')&&flipped) mark(false);
+});
+
+// ── INIT ──────────────────────────────────────────────────────────
+render();
+renderQ();
+</script>
+</body>
+</html>
